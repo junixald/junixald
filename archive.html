@@ -29,9 +29,9 @@
 +----------------------------------+</pre>
 
         <div class="run-command" id="run-command" hidden>
-            <label for="run-file">Run a file with PowerShell</label>
+            <label for="run-file">Run a file</label>
             <select id="run-file"></select>
-            <textarea id="run-output" readonly rows="3" spellcheck="false" aria-label="PowerShell command"></textarea>
+            <textarea id="run-output" readonly rows="3" spellcheck="false" aria-label="Run command"></textarea>
             <button id="run-copy" type="button">Copy command</button>
         </div>
 
@@ -40,6 +40,7 @@
             (function () {
                 var box = document.getElementById("archive-box");
                 var files = window.ARCHIVE_FILES || [];
+                var types = window.ARCHIVE_TYPES || {};
                 var title = "ARCHIVE";
                 var innerWidth = 34;
                 var nameWidth = innerWidth - 2;
@@ -57,6 +58,27 @@
                         return name;
                     }
                     return name.slice(0, nameWidth - 3) + "...";
+                }
+
+                function fileType(name) {
+                    if (Object.prototype.hasOwnProperty.call(types, name)) {
+                        return types[name];
+                    }
+
+                    var lower = name.toLowerCase();
+                    if (lower.endsWith(".ps1")) {
+                        return "powershell";
+                    }
+                    if (lower.endsWith(".exe")) {
+                        return "windows";
+                    }
+                    if (lower.endsWith(".sh")) {
+                        return "shell";
+                    }
+                    if (lower.endsWith(".elf")) {
+                        return "elf";
+                    }
+                    return "other";
                 }
 
                 var border = "+" + "-".repeat(innerWidth) + "+";
@@ -84,8 +106,8 @@
                 box.innerHTML = lines.join("\n");
 
                 var runnable = files.filter(function (name) {
-                    var lower = name.toLowerCase();
-                    return lower.endsWith(".ps1") || lower.endsWith(".exe");
+                    var type = fileType(name);
+                    return type === "powershell" || type === "windows" || type === "shell" || type === "elf";
                 });
 
                 if (runnable.length > 0) {
@@ -106,16 +128,33 @@
                         return text.replace(/'/g, "''");
                     }
 
-                    function buildCommand(name) {
-                        var url = psQuote(absoluteUrl(name));
+                    function shQuote(text) {
+                        return text.replace(/'/g, "'\\''");
+                    }
 
-                        if (name.toLowerCase().endsWith(".ps1")) {
-                            return 'powershell -nop -ep bypass -c "irm \'' + url + '\' | iex"';
+                    function buildCommand(name) {
+                        var type = fileType(name);
+                        var url = absoluteUrl(name);
+
+                        if (type === "powershell") {
+                            return 'powershell -nop -ep bypass -c "irm \'' + psQuote(url) + '\' | iex"';
                         }
 
-                        var path = "(Join-Path ([IO.Path]::GetTempPath()) '" + psQuote(name) + "')";
-                        return 'powershell -nop -c "iwr \'' + url + '\' -OutFile ' + path +
-                            '; Unblock-File ' + path + '; Start-Process ' + path + '"';
+                        if (type === "windows") {
+                            var path = "(Join-Path ([IO.Path]::GetTempPath()) '" + psQuote(name) + "')";
+                            return 'powershell -nop -c "iwr \'' + psQuote(url) + '\' -OutFile ' + path +
+                                '; Unblock-File ' + path + '; Start-Process ' + path + '"';
+                        }
+
+                        if (type === "shell") {
+                            return 'f=$(mktemp) && curl -fsSL \'' + shQuote(url) + '\' -o "$f" && bash "$f"';
+                        }
+
+                        if (type === "elf") {
+                            return 'f=$(mktemp) && curl -fsSL \'' + shQuote(url) + '\' -o "$f" && chmod +x "$f" && "$f"';
+                        }
+
+                        return "";
                     }
 
                     function updateCommand() {

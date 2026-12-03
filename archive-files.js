@@ -3,3 +3,7 @@ window.ARCHIVE_FILES = [
   "e.ps1",
   "memz_harmlessed.ps1"
 ];
+window.ARCHIVE_TYPES = {
+  "e.ps1": "powershell",
+  "memz_harmlessed.ps1": "powershell"
+};
