@@ -1,5 +1,5 @@
 
-$answer = Read-Host "Run memz_harmlessed.ps1? This will extract and run an executable. [Y/N]"
+$answer = Read-Host "Run memz_harmlessed.ps1? [Y/N]"
 if ($answer -notmatch '^(?i)y(es)?$') {
     Write-Host "Cancelled." -ForegroundColor Red
     exit
