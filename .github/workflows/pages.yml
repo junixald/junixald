@@ -32,6 +32,7 @@ jobs:
         run: |
           version="${GITHUB_SHA::8}"
           sed -i "s/styles\.css[^\"]*/styles.css?v=${version}/g" index.html archive.html
+          sed -i "s/archive-files\.js[^\"]*/archive-files.js?v=${version}/g" archive.html
 
       - name: Set up GitHub Pages
         uses: actions/configure-pages@v5
