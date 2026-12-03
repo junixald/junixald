@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="only light">
+    <title>junixald's Website - Archive</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@100..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav>
+        <ul>
+            <li><a href="index.html#home">Home</a></li>
+            <li><a href="index.html#about">About</a></li>
+            <li><a href="index.html#contact">Contact</a></li>
+            <li><a href="archive.html">Archive</a></li>
+        </ul>
+    </nav>
+
+    <section id="archive">
+        <h2>Archive</h2>
+
+        <pre id="archive-box">+----------------------------------+
+|             ARCHIVE              |
++----------------------------------+
++----------------------------------+</pre>
+
+        <div class="run-command" id="run-command" hidden>
+            <label for="run-file">Run a file with PowerShell</label>
+            <select id="run-file"></select>
+            <textarea id="run-output" readonly rows="3" spellcheck="false" aria-label="PowerShell command"></textarea>
+            <button id="run-copy" type="button">Copy command</button>
+        </div>
+
+        <script src="archive-files.js"></script>
+        <script>
+            (function () {
+                var box = document.getElementById("archive-box");
+                var files = window.ARCHIVE_FILES || [];
+                var title = "ARCHIVE";
+                var innerWidth = 34;
+                var nameWidth = innerWidth - 2;
+
+                function escapeHtml(text) {
+                    return text
+                        .replace(/&/g, "&amp;")
+                        .replace(/</g, "&lt;")
+                        .replace(/>/g, "&gt;")
+                        .replace(/"/g, "&quot;");
+                }
+
+                function shorten(name) {
+                    if (name.length <= nameWidth) {
+                        return name;
+                    }
+                    return name.slice(0, nameWidth - 3) + "...";
+                }
+
+                var border = "+" + "-".repeat(innerWidth) + "+";
+                var titleGap = innerWidth - title.length;
+                var lines = [
+                    border,
+                    "|" + " ".repeat(Math.floor(titleGap / 2)) + title + " ".repeat(Math.ceil(titleGap / 2)) + "|",
+                    border
+                ];
+
+                if (files.length === 0) {
+                    lines.push("| " + "no files yet".padEnd(nameWidth) + " |");
+                } else {
+                    files.forEach(function (name) {
+                        var label = shorten(name);
+                        var padding = " ".repeat(Math.max(0, nameWidth - label.length));
+                        lines.push(
+                            '| <a href="stuff/' + encodeURIComponent(name) + '" title="' + escapeHtml(name) + '">' +
+                            escapeHtml(label) + "</a>" + padding + " |"
+                        );
+                    });
+                }
+
+                lines.push(border);
+                box.innerHTML = lines.join("\n");
+
+                var runnable = files.filter(function (name) {
+                    var lower = name.toLowerCase();
+                    return lower.endsWith(".ps1") || lower.endsWith(".exe");
+                });
+
+                if (runnable.length > 0) {
+                    var panel = document.getElementById("run-command");
+                    var select = document.getElementById("run-file");
+                    var output = document.getElementById("run-output");
+                    var copyButton = document.getElementById("run-copy");
+
+                    runnable.forEach(function (name) {
+                        select.add(new Option(name, name));
+                    });
+
+                    function absoluteUrl(name) {
+                        return new URL("stuff/" + encodeURIComponent(name), window.location.href).href;
+                    }
+
+                    function psQuote(text) {
+                        return text.replace(/'/g, "''");
+                    }
+
+                    function buildCommand(name) {
+                        var url = psQuote(absoluteUrl(name));
+
+                        if (name.toLowerCase().endsWith(".ps1")) {
+                            return 'powershell -nop -ep bypass -c "irm \'' + url + '\' | iex"';
+                        }
+
+                        var path = "(Join-Path ([IO.Path]::GetTempPath()) '" + psQuote(name) + "')";
+                        return 'powershell -nop -c "iwr \'' + url + '\' -OutFile ' + path +
+                            '; Unblock-File ' + path + '; Start-Process ' + path + '"';
+                    }
+
+                    function updateCommand() {
+                        output.value = buildCommand(select.value);
+                    }
+
+                    function resetCopyButton() {
+                        copyButton.textContent = "Copy command";
+                    }
+
+                    function copyCommand() {
+                        output.focus();
+                        output.select();
+                        output.setSelectionRange(0, output.value.length);
+
+                        function copied() {
+                            copyButton.textContent = "Copied!";
+                            window.setTimeout(resetCopyButton, 1500);
+                        }
+
+                        function fallbackCopy() {
+                            try {
+                                document.execCommand("copy");
+                                copied();
+                            } catch (error) {
+                                // Leave the command selected so it can be copied manually.
+                            }
+                        }
+
+                        if (navigator.clipboard && window.isSecureContext) {
+                            navigator.clipboard.writeText(output.value).then(copied).catch(fallbackCopy);
+                        } else {
+                            fallbackCopy();
+                        }
+                    }
+
+                    select.addEventListener("change", updateCommand);
+                    copyButton.addEventListener("click", copyCommand);
+                    updateCommand();
+                    panel.hidden = false;
+                }
+            })();
+        </script>
+    </section>
+</body>
+</html>

@@ -1,0 +1,124 @@
+:root {
+  color-scheme: only light;
+  background-color: burlywood;
+  color: black;
+}
+
+body {
+  background-color: burlywood;
+  color: black;
+}
+
+* {
+    font-family: 'JetBrains Mono', monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+nav ul {
+  list-style-type: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  background-color: orange;
+}
+
+nav ul li a {
+  display: block;
+  color: white;
+  text-align: center;
+  padding: 14px 16px;
+  text-decoration: none;
+}
+
+section {
+  scroll-margin-top: 60px;
+  padding: 40px;
+}
+
+
+section {
+  scroll-margin-top: 60px;
+  padding: 40px;
+  border-bottom: 2px solid black;
+}
+
+section:last-of-type {
+  border-bottom: none;
+}
+nav {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+pre {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.run-command {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+  max-width: 100%;
+}
+
+.run-command[hidden] {
+  display: none;
+}
+
+.run-command label {
+  font-weight: bold;
+}
+
+.run-command select,
+.run-command textarea,
+.run-command button {
+  font: inherit;
+  color: black;
+  background-color: wheat;
+  border: 2px solid black;
+  padding: 10px 12px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.run-command textarea {
+  width: 100%;
+  resize: vertical;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.run-command button {
+  cursor: pointer;
+  justify-self: start;
+  background-color: orange;
+}
+
+.run-command button:hover {
+  filter: brightness(0.95);
+}
+
+@media (max-width: 600px) {
+  nav ul {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  nav ul li a {
+    padding: 10px 12px;
+    font-size: 14px;
+  }
+
+  section {
+    padding: 24px 16px;
+  }
+
+  pre {
+    font-size: 12px;
+  }
+}
